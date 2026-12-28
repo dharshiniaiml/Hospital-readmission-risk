@@ -4,11 +4,13 @@ Estimates which patients with diabetes may return to hospital within 30 days, so
 
 **Not a medical device.** This is a student project using US records from 1999 to 2008.
 
-![Interactive dashboard](reports/demo.png)
+<a href="https://dharshiniaiml.github.io/Hospital-readmission-risk/"><img src="assets/preview.gif" width="100%" alt="Moving sliders changes a patient's readmission risk. Open the live demo."></a>
+
+<p align="center"><a href="https://dharshiniaiml.github.io/Hospital-readmission-risk/"><img src="assets/open-demo.svg" height="52" alt="Open the live dashboard"></a></p>
 
 ## Interactive dashboard
 
-Open `docs/index.html` in a browser. Nothing needs installing, and nothing you enter leaves the page.
+[Open the live demo](https://dharshiniaiml.github.io/Hospital-readmission-risk/) on a phone or computer. Nothing needs installing, and nothing you enter leaves the page.
 
 - **Patient:** move sliders and see the estimate change, with 100 dots showing the risk.
 - **What if:** change one factor and compare the results.
@@ -75,3 +77,7 @@ This starts a simpler Python version of the demo. Retrain with `python train.py`
 ## Data
 
 Diabetes 130-US Hospitals, UCI Machine Learning Repository. Strack et al., *BioMed Research International*, 2014. It is downloaded from a public copy and not stored here.
+
+## More of my projects
+
+[Blood cell counter](https://github.com/dharshiniaiml/Blood-cell-counter) · [Dengue early warning](https://github.com/dharshiniaiml/Dengue-early-warning) · [MissionReady](https://github.com/dharshiniaiml/MissionReadyconvoyplanner) · [All projects](https://github.com/dharshiniaiml/dharshiniaiml)
