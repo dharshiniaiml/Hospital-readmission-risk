@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hospital readmission risk</title>
+<meta name="claude:search" content="Interactive dashboard for a machine learning model that estimates 30-day hospital readmission risk for patients with diabetes. Move sliders to change a patient and watch 100 dots recolour, test what-if changes, plan follow-up calls and compare results across patient groups. Deep blue and coral, with charts. Also a risk calculator or model demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1836);--ink:light-dark(#12203f,#eef2ff);--soft:light-dark(#53607d,#aebbdc);--line:light-dark(#d5dbe8,#2c3d69);--blue:light-dark(#17408b,#86aaf5);--panel:light-dark(#fff,#132449);--hot:light-dark(#d9472b,#ff8266);--tint:light-dark(#fff1ec,#1a2b54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:700}h2{font-size:clamp(26px,3.6vw,36px);line-height:1.1;font-weight:700;margin-bottom:8px}h3{font-size:18px;font-weight:600}
+.band{padding:clamp(28px,4.5vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}.soft{color:var(--soft)}.lead{max-width:62ch}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:8px;cursor:pointer}
+button{border:1px solid var(--line);background:var(--panel);padding:8px 14px;font-weight:500}button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+select{width:100%;border:1px solid var(--line);background:var(--panel);padding:8px 10px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--hot);cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px}svg{display:block;width:100%}svg text{fill:var(--soft);font:13px Figtree,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:#17408b;color:#fff}.hero p{color:#dbe5ff}.hero .warn{margin-top:10px;font-size:15px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:clamp(3px,.6vw,7px);margin:18px 0}.dots i{aspect-ratio:1;border-radius:50%;background:#4c72bb;transition:background .25s}.dots i.on{background:#ff8a6c}
+.big{font-size:clamp(64px,11vw,112px);font-weight:700;line-height:.95;font-variant-numeric:tabular-nums}
+.say{font-size:20px;line-height:1.35;color:#fff!important}.flag{display:inline-block;margin:14px 0 0;padding:7px 12px;border-radius:8px;background:#2b559f;color:#fff!important;font-weight:600}.flag.on{background:#ff8a6c;color:#2a0d05!important}
+.card{background:var(--panel);color:var(--ink);border-radius:14px;padding:clamp(16px,2.4vw,26px)}.card label{display:block;font-weight:500}.card label b{float:right;font-variant-numeric:tabular-nums}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;margin-top:16px}summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44px}details{margin-top:8px}
+.pin{margin-top:16px;color:#fff}.pin button{background:transparent;border-color:#8ea9df;color:#fff}.pin p{align-self:center}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.sticky{position:sticky;top:0;z-index:2;background:#17408b;margin:0 -16px;padding:10px 16px}.sticky .big{font-size:52px;display:inline}.sticky .say{font-size:15px}.sticky .dots{margin:8px 0;gap:3px}.sticky .dots{grid-template-columns:repeat(25,1fr)}}
+@media(max-width:400px){.f{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band hero"><div class="in">
+<h1>Will this patient be back within 30 days?</h1>
+<p class="lead" style="margin-top:12px">Change the patient and watch a trained machine learning model update its estimate. It learned from US hospital stays of people with diabetes.</p>
+<p class="warn">Student project using records from 1999 to 2008. Not for medical decisions.</p>
+<div class="top">
+<div class="sticky" aria-live="polite">
+<div class="big" id="risk"></div>
+<p class="say" id="say"></p>
+<div class="dots" id="dots" role="img"></div>
+<p class="flag" id="flag"></p>
+</div>
+<div><div class="card">
+<h3>Start with an example</h3><div class="row" id="presets" style="margin-top:10px"></div>
+<div class="f" id="main"></div>
+<details id="more"><summary>More details</summary><div class="f" id="rest" style="margin-top:0"></div></details>
+</div>
+<div class="row pin"><button id="pin">Save to compare</button><button id="reset">Reset</button><p id="pinned"></p></div></div>
+</div></div></header>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,64px)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line)}.bar b{font-variant-numeric:tabular-nums}.track{grid-column:1/-1;height:12px;position:relative;background:linear-gradient(var(--line),var(--line)) 50%/1px 100% no-repeat}.track i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--hot)}.track i.down{background:var(--blue)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="band"><div class="in two">
+<div><h2>What moved this estimate</h2><p class="soft">Each bar compares this patient's value with a typical patient's.</p><div id="drivers" style="margin-top:14px"></div></div>
+<div><h2>What if one thing changed?</h2><p class="soft">Pick a factor, then tap the chart to apply that value.</p>
+<label for="wf" style="display:block;margin:14px 0 6px;font-weight:500">Factor</label><select id="wf"></select>
+<svg id="wchart" height="290" role="img" aria-label="Risk for each value of the chosen factor"></svg>
+<p id="wsay" style="margin-top:6px"></p></div>
+</div>
+<div class="in"><p class="soft" style="margin-top:22px">These are patterns in past records, not causes. Changing a treatment would not necessarily change the risk this way.</p></div></section>
+
+<style>
+.plan{background:var(--tint)}.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:22px 0}.kp b{display:block;font-size:clamp(30px,5vw,52px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.kp .h{color:var(--hot)}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0}.split i{background:var(--hot)}.split i+i{background:var(--line)}
+@media(max-width:460px){.kp{gap:10px;font-size:14px}}
+</style>
+<section class="band plan"><div class="in">
+<h2>How many patients can the hospital call?</h2>
+<p class="lead soft">Set the team's capacity. The model ranks patients by risk and the team calls those at the top. Results come from <span id="tn"></span> stays the model never saw in training.</p>
+<label for="cap" style="display:block;margin-top:22px;font-weight:600">Capacity: about <span id="capv"></span>% of patients</label>
+<input type="range" id="cap" min="5" max="60" value="20">
+<div class="kp"><div><b id="k1"></b>patients called, out of every 1,000</div><div><b id="k2" class="h"></b>of them would have returned</div><div><b id="k3"></b>returning patients missed</div></div>
+<div class="two"><div><h3 id="caught"></h3><div class="split" id="split"></div><p class="soft" id="rand"></p></div>
+<div><svg id="pchart" height="250" role="img" aria-label="Share of returns caught at each capacity"></svg></div></div>
+</div></section>
+
+<style>
+.g{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 60px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.g div{height:26px}.g i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .25s}.g b{text-align:right;font-variant-numeric:tabular-nums}.g small{display:block;font-size:13px;color:var(--soft)}
+.ctl{display:flex;flex-wrap:wrap;gap:16px 32px;margin:18px 0 10px}
+</style>
+<section class="band"><div class="in">
+<h2>Does it work equally well for everyone?</h2>
+<p class="lead soft">Race and gender are not inputs, but a model can still treat groups differently. This view uses the capacity you set above.</p>
+<div class="ctl"><div class="row" id="gby" role="group" aria-label="Compare by"></div><div class="row" id="gm" role="group" aria-label="Measure"></div></div>
+<div id="groups"></div><p id="gsay" style="margin-top:14px"></p>
+<p class="soft">Groups with fewer than 50 returns are left out, because their results would be unreliable.</p>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="in">
+<h2>What happened in the records</h2>
+<p class="lead soft">The actual share of patients who returned within 30 days, across all <span id="rn"></span> stays. This is data, not a prediction.</p>
+<label for="ex" style="display:block;margin:16px 0 6px;font-weight:500">Group patients by</label><select id="ex" style="max-width:360px"></select>
+<div id="explore" style="margin-top:14px"></div>
+<p class="soft" id="esay" style="margin-top:12px"></p>
+</div></section>
+</main>
+
+<footer class="band hero"><div class="in two"><div><h2>Know its limits</h2><p>At 20% capacity the model misses about 6 in 10 returning patients. Its ROC AUC is 0.663, where 0.5 is guessing and 1 is perfect. It knows nothing about home support, income or whether medicines were taken. Indian hospitals would need local data and clinical testing.</p></div>
+<div><h2>About</h2><p>Gradient boosting model, trained in Python with scikit-learn and split by patient. It runs in this page, so nothing you enter is sent anywhere.</p><p style="margin-top:10px">Data: Diabetes 130-US Hospitals, UCI Machine Learning Repository (Strack et al., 2014). By Dharshini B.</p></div></div></footer>
+
+<script src="model.js"></script><script src="predict.js"></script>
+<script>{
+const M=window.MODEL,$=i=>document.getElementById(i),pc=(v,d=0)=>(v*100).toFixed(d)+'%',css=n=>`var(--${n})`,n0=v=>Math.round(v).toLocaleString('en-IN');
+const NUM=Object.keys(M.limits),CAT=Object.keys(M.options),ALL=[...NUM,...CAT];
+const MAIN=['number_inpatient','number_emergency','age_years','time_in_hospital','discharge','main_diagnosis'];
+const PRESETS={'Typical patient':{},'Frequent visitor':{number_inpatient:4,number_emergency:3,number_diagnoses:9,num_medications:20,insulin:'Up',medicine_changed:'Yes'},'Short planned stay':{age_years:52,time_in_hospital:1,num_lab_procedures:12,num_medications:8,number_diagnoses:5,admission:'Planned',main_diagnosis:'Musculoskeletal'},'Going to rehabilitation':{age_years:78,time_in_hospital:8,num_medications:24,number_diagnoses:9,discharge:'Rehabilitation',main_diagnosis:'Injury',number_inpatient:1}};
+let S={p:{...M.typical},pin:null,wf:'number_inpatient',cap:20,gby:'age_band',gm:'caught',ex:'number_inpatient'};
+const risk=p=>predictRisk(M,p);
+const field=f=>f in M.options?`<div><label for="${f}">${M.labels[f]}</label><select id="${f}">${M.options[f].map(o=>`<option>${o}</option>`).join('')}</select></div>`:`<div><label for="${f}">${M.labels[f]}<b id="${f}-v"></b></label><input type="range" id="${f}" min="${M.limits[f][0]}" max="${M.limits[f][1]}"></div>`;
+$('main').innerHTML=MAIN.map(field).join('');$('rest').innerHTML=ALL.filter(f=>!MAIN.includes(f)).map(field).join('');
+$('presets').innerHTML=Object.keys(PRESETS).map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('dots').innerHTML='<i></i>'.repeat(100);
+for(const id of['wf','ex'])$(id).innerHTML=ALL.map(f=>`<option value="${f}">${M.labels[f]}</option>`).join('');
+$('tn').textContent=n0(M.test.stays);$('rn').textContent=n0(M.records);
+
+function patient(){
+ const p=S.p,r=risk(p),n=Math.round(r*100);
+ for(const f of ALL){$(f).value=p[f];if(f in M.limits)$(f+'-v').textContent=p[f]}
+ for(const b of $('presets').children)b.setAttribute('aria-pressed',JSON.stringify({...M.typical,...PRESETS[b.dataset.k]})===JSON.stringify(p));
+ $('risk').textContent=n+'%';$('say').textContent=`About ${n} in 100 patients like this would return. The average is ${Math.round(M.average*100)}.`;
+ $('dots').setAttribute('aria-label',`${n} of 100 dots highlighted`);[...$('dots').children].forEach((d,i)=>d.className=i<n?'on':'');
+ let q=M.percentiles.findIndex(v=>v>r);q=q<0?100:Math.max(q-1,0);
+ const on=r>=M.threshold;$('flag').className='flag'+(on?' on':'');$('flag').textContent=on?'Top fifth: would get a follow-up call':`Higher risk than ${q}% of patients: no call`;
+ $('pinned').textContent=S.pin?`Saved: ${pc(risk(S.pin))}. Now: ${n}% (${n>=Math.round(risk(S.pin)*100)?'+':'-'}${Math.abs(n-Math.round(risk(S.pin)*100))} points)`:'';
+ const d=ALL.map(f=>[f,r-risk({...p,[f]:M.typical[f]})]).filter(x=>Math.abs(x[1])>=.002).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,6),m=Math.max(.02,...d.map(x=>Math.abs(x[1])));
+ $('drivers').innerHTML=d.length?d.map(([f,v])=>`<div class="bar"><span>${M.labels[f]}: ${p[f]}</span><b>${v>0?'+':'-'}${Math.abs(v*100).toFixed(1)} points</b><div class="track"><i class="${v<0?'down':''}" style="${v<0?'right':'left'}:50%;width:${Math.abs(v)/m*50}%"></i></div></div>`).join(''):'<p>This is the typical patient, so nothing stands out. Move a slider or pick an example.</p>';
+ what();
+}
+function what(){
+ const f=S.wf,p=S.p,svg=$('wchart'),W=svg.clientWidth||320,H=290,L=42,B=f in M.options?84:36,T=24;$('wf').value=f;
+ const vals=f in M.options?M.options[f]:Array.from({length:M.limits[f][1]-M.limits[f][0]+1},(_,i)=>i+M.limits[f][0]);
+ const ys=vals.map(v=>risk({...p,[f]:v})),top=Math.max(.2,Math.ceil(Math.max(...ys)*10+.3)/10),step=(W-L-8)/vals.length,X=i=>L+step*(i+.5),Y=v=>T+(H-T-B)*(1-v/top),cur=vals.findIndex(v=>v==p[f]);
+ let s='';for(let t=0;t<=top+.001;t+=top>.5?.2:.1)s+=`<line x1="${L}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="${css('line')}"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${pc(t)}</text>`;
+ const bw=Math.max(2,Math.min(step*.72,56)),ev=Math.ceil(vals.length/8);
+ vals.forEach((v,i)=>{s+=`<rect x="${X(i)-bw/2}" y="${Y(ys[i])}" width="${bw}" height="${H-B-Y(ys[i])}" rx="2" fill="${css(i==cur?'hot':'blue')}"/>`;
+  if(f in M.options)s+=`<text transform="translate(${X(i)+4},${H-B+16}) rotate(-35)" text-anchor="end">${v.length>15?v.slice(0,14)+'…':v}</text>`;else if(i%ev==0)s+=`<text x="${X(i)}" y="${H-B+20}" text-anchor="middle">${v}</text>`;
+  s+=`<rect data-i="${i}" x="${L+step*i}" y="${T}" width="${step}" height="${H-T-B}" fill="transparent" style="cursor:pointer"><title>${v}: ${pc(ys[i])}</title></rect>`});
+ if(cur>=0)s+=`<text x="${Math.min(Math.max(X(cur),L+16),W-16)}" y="${Y(ys[cur])-7}" text-anchor="middle" style="fill:${css('hot')};font-weight:700">${pc(ys[cur])}</text>`;
+ svg.innerHTML=s;svg.onclick=e=>{const i=e.target.dataset.i;if(i!=null){S.p={...S.p,[f]:vals[i]};patient();keep()}};
+ const lo=ys.indexOf(Math.min(...ys)),hi=ys.indexOf(Math.max(...ys));
+ $('wsay').innerHTML=ys[hi]-ys[lo]<.01?'For this patient, this factor barely changes the estimate.':`Lowest at <b>${vals[lo]}</b> (${pc(ys[lo])}), highest at <b>${vals[hi]}</b> (${pc(ys[hi])}), with everything else unchanged.`;
+}
+function plan(){
+ const i=M.capacity.indexOf(S.cap),[c,h]=M.test.table[i],N=M.test.stays,R=M.test.returns,k=1000/N;$('cap').value=S.cap;$('capv').textContent=S.cap;
+ const calls=Math.round(c*k),hit=Math.round(h*k),all=Math.round(R*k);
+ $('k1').textContent=calls;$('k2').textContent=hit;$('k3').textContent=all-hit;
+ $('caught').textContent=`${pc(h/R)} of returns caught`;$('split').innerHTML=`<i style="width:${h/R*100}%"></i><i style="flex:1"></i>`;
+ $('rand').textContent=`Calling the same number at random would catch ${pc(c/N)}. The model catches ${(h/R/(c/N)).toFixed(1)} times as many.`;
+ const svg=$('pchart'),W=svg.clientWidth||320,H=250,L=42,X=v=>L+(W-L-14)*v/.7,Y=v=>14+(H-54)*(1-v/.9);
+ let s='';for(const t of[0,.2,.4,.6,.8])s+=`<line x1="${L}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="${css('line')}"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${pc(t)}</text>`;
+ for(const t of[0,.2,.4,.6])s+=`<text x="${X(t)}" y="${H-22}" text-anchor="middle">${pc(t)}</text>`;
+ s+=`<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">Patients called</text><path d="M${X(0)} ${Y(0)}L${X(.62)} ${Y(.62)}" stroke="${css('soft')}" stroke-dasharray="4 4"/><path d="M${X(0)} ${Y(0)}${M.test.table.map(([a,b])=>`L${X(a/N)} ${Y(b/R)}`).join('')}" fill="none" stroke="${css('blue')}" stroke-width="3"/><text x="${X(.25)}" y="${Y(.62)}" text-anchor="middle" style="fill:${css('blue')};font-weight:600">Model</text><text x="${X(.52)}" y="${Y(.36)}" text-anchor="middle">Random</text><circle cx="${X(c/N)}" cy="${Y(h/R)}" r="8" fill="${css('hot')}"/>`;
+ svg.innerHTML=s;groups();
+}
+const BY={age_band:'Age',gender:'Gender',race:'Race'},MS={caught:['Returns caught',(g,t)=>t[1]/g.returns,1],called:['Patients called',(g,t)=>t[0]/g.stays,1],actual:['Actually returned',g=>g.returns/g.stays,1],auc:['ROC AUC',g=>g.auc,0]};
+const btn=(o,k)=>Object.entries(o).map(([v,t])=>`<button data-v="${v}" aria-pressed="${S[k]===v}">${Array.isArray(t)?t[0]:t}</button>`).join('');
+function groups(){
+ $('gby').innerHTML=btn(BY,'gby');$('gm').innerHTML=btn(MS,'gm');
+ const i=M.capacity.indexOf(S.cap),[name,fn,pct]=MS[S.gm],ord=['Under 40','40-59','60-79','80 and over'],gs=M.groups[S.gby].map(g=>({n:g.name.replace('AfricanAmerican','African American'),s:g.stays,v:fn(g,g.table[i])})).sort((a,b)=>ord.indexOf(a.n)-ord.indexOf(b.n)),m=pct?Math.max(...gs.map(g=>g.v)):1,show=v=>pct?pc(v,1):v.toFixed(3);
+ $('groups').innerHTML=gs.map(g=>`<div class="g"><span>${g.n}<small>${n0(g.s)} stays</small></span><div><i style="width:${g.v/m*100}%"></i></div><b>${show(g.v)}</b></div>`).join('');
+ const a=[...gs].sort((x,y)=>y.v-x.v),z=a[a.length-1];$('gsay').textContent=`${name}: highest for ${a[0].n} (${show(a[0].v)}), lowest for ${z.n} (${show(z.v)}).`;
+}
+function explore(){
+ const o=M.observed[S.ex],m=Math.max(...o.map(r=>r[1]));$('ex').value=S.ex;
+ $('explore').innerHTML=o.map(([n,v,c])=>`<div class="g"><span>${n}<small>${n0(c)} stays</small></span><div><i style="width:${v/m*100}%;${v===m?'background:var(--hot)':''}"></i></div><b>${pc(v,1)}</b></div>`).join('');
+ $('esay').textContent=`Average across all stays: ${pc(M.test.returns/M.test.stays,1)}. Values with fewer than 200 stays are combined or left out.`;
+}
+function keep(){try{window.claude?.hot?.snapshot(()=>S)}catch{}}
+function all(){patient();plan();explore()}
+for(const f of ALL)$(f).addEventListener('input',e=>{S.p={...S.p,[f]:f in M.limits?+e.target.value:e.target.value};patient();keep()});
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k){S.p={...M.typical,...PRESETS[k]};patient();keep()}};
+$('reset').onclick=()=>{S.p={...M.typical};S.pin=null;patient();keep()};$('pin').onclick=()=>{S.pin={...S.p};patient();keep()};
+$('wf').onchange=e=>{S.wf=e.target.value;what();keep()};$('ex').onchange=e=>{S.ex=e.target.value;explore();keep()};
+$('cap').oninput=e=>{S.cap=+e.target.value;plan();keep()};
+for(const k of['gby','gm'])$(k).onclick=e=>{const v=e.target.dataset.v;if(v){S[k]=v;groups();$(k).querySelector(`[data-v=${v}]`).focus();keep()}};
+const start=d=>{if(d?.p)S={...S,...d};all()};start();window.claude?.hot?.ready?.(start);
+let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;what();plan()}});
+}</script></body></html>

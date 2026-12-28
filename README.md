@@ -4,7 +4,19 @@ Estimates which patients with diabetes may return to hospital within 30 days, so
 
 **Not a medical device.** This is a student project using US records from 1999 to 2008.
 
-![Demo](reports/demo.png)
+![Interactive dashboard](reports/demo.png)
+
+## Interactive dashboard
+
+Open `docs/index.html` in a browser. Nothing needs installing, and nothing you enter leaves the page.
+
+- **Patient:** move sliders and see the estimate change, with 100 dots showing the risk.
+- **What if:** change one factor and compare the results.
+- **Follow-up planner:** set how many patients staff can call and see how many returns are caught or missed.
+- **Fairness:** compare results by age, gender and race.
+- **Records:** see actual return rates for each factor.
+
+The page runs the trained model itself. A test checks that it matches the Python model on 500 random patients.
 
 ## Results
 
@@ -52,7 +64,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Retrain with `python train.py`, which downloads the data. Run tests with `pytest`.
+This starts a simpler Python version of the demo. Retrain with `python train.py`, which downloads the data, then run `python export_web.py` to update the dashboard. Run tests with `pytest`.
 
 ## Limitations
 
