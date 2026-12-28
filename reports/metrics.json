@@ -1,0 +1,109 @@
+{
+  "chosen_model": "boosting",
+  "threshold": 0.148,
+  "stays": {
+    "train": 63807,
+    "validation": 15734,
+    "test": 19802
+  },
+  "test_readmission_rate": 0.1119,
+  "models": {
+    "logistic": {
+      "validation_roc_auc": 0.6619,
+      "roc_auc": 0.6575,
+      "roc_auc_95": [
+        0.646,
+        0.672
+      ],
+      "pr_auc": 0.2044,
+      "brier": 0.0957,
+      "flagged_share": 0.2019,
+      "recall": 0.3727,
+      "precision": 0.2066
+    },
+    "boosting": {
+      "validation_roc_auc": 0.6719,
+      "roc_auc": 0.6629,
+      "roc_auc_95": [
+        0.652,
+        0.676
+      ],
+      "pr_auc": 0.2191,
+      "brier": 0.095,
+      "flagged_share": 0.2045,
+      "recall": 0.3813,
+      "precision": 0.2087
+    }
+  },
+  "simple_rule_any_stay_last_year": {
+    "flagged_share": 0.3295,
+    "recall": 0.4847,
+    "precision": 0.1646
+  },
+  "by_group": {
+    "race: AfricanAmerican": {
+      "stays": 3707,
+      "actual_rate": 0.107,
+      "average_score": 0.113,
+      "flagged": 0.223,
+      "recall": 0.366,
+      "roc_auc": 0.649
+    },
+    "race: Caucasian": {
+      "stays": 14886,
+      "actual_rate": 0.115,
+      "average_score": 0.115,
+      "flagged": 0.206,
+      "recall": 0.388,
+      "roc_auc": 0.662
+    },
+    "gender: Female": {
+      "stays": 10645,
+      "actual_rate": 0.112,
+      "average_score": 0.117,
+      "flagged": 0.216,
+      "recall": 0.399,
+      "roc_auc": 0.668
+    },
+    "gender: Male": {
+      "stays": 9157,
+      "actual_rate": 0.112,
+      "average_score": 0.11,
+      "flagged": 0.192,
+      "recall": 0.361,
+      "roc_auc": 0.658
+    },
+    "age_band: 40-59": {
+      "stays": 5378,
+      "actual_rate": 0.104,
+      "average_score": 0.102,
+      "flagged": 0.174,
+      "recall": 0.375,
+      "roc_auc": 0.685
+    },
+    "age_band: 60-79": {
+      "stays": 9306,
+      "actual_rate": 0.113,
+      "average_score": 0.116,
+      "flagged": 0.207,
+      "recall": 0.363,
+      "roc_auc": 0.644
+    },
+    "age_band: 80 and over": {
+      "stays": 3834,
+      "actual_rate": 0.12,
+      "average_score": 0.126,
+      "flagged": 0.243,
+      "recall": 0.383,
+      "roc_auc": 0.627
+    },
+    "age_band: Under 40": {
+      "stays": 1284,
+      "actual_rate": 0.114,
+      "average_score": 0.11,
+      "flagged": 0.195,
+      "recall": 0.531,
+      "roc_auc": 0.765
+    }
+  }
+}
